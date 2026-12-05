@@ -34,7 +34,7 @@ spec:
             claimName: navidrome
       containers:
       - name: navidrome
-        image: deluan/navidrome:0.64.2
+        image: navidrome/navidrome:0.65.0
         securityContext:
           runAsNonRoot: true
           allowPrivilegeEscalation: false
