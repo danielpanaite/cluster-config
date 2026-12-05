@@ -22,10 +22,10 @@ spec:
                 claimName: cup
           containers:
             - name: cluster-scanner
-              image: alpine/k8s:1.36.2
+              image: alpine/k8s:1.37.2
               env:
                 - name: EXCLUDE_IMAGES
-                  value: "lscr.io/linuxserver postgres alpine/k8s alpine tailscale/tailscale rancher/mirrored-coredns-coredns"
+                  value: "lscr.io/linuxserver postgres alpine/k8s registry.k8s.io/kubectl alpine tailscale/tailscale rancher/mirrored-coredns-coredns rancher/local-path-provisioner rancher/mirrored-metrics-server"
               imagePullPolicy: IfNotPresent
               command: ["/bin/sh", "-c"]
               args:
