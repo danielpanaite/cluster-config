@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pocketid-backup-sa
+  namespace: auth
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pocketid-backup-role
+  namespace: auth
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocketid-backup-rb
+  namespace: auth
+subjects:
+  - kind: ServiceAccount
+    name: pocketid-backup-sa
+    namespace: auth
+roleRef:
+  kind: Role
+  name: pocketid-backup-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pocketid-backup
+  namespace: auth
+spec:
+  schedule: "0 3 * * *"
+  timeZone: "Asia/Tokyo"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          serviceAccountName: pocketid-backup-sa
+          restartPolicy: OnFailure
+          containers:
+            - name: kubectl-exec
+              image: registry.k8s.io/kubectl:v1.37.2
+              args:
+                - exec
+                - -n
+                - auth
+                - deploy/pocketid
+                - --
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  /app/pocket-id export --path "/app/backup/export-$(date +%Y%m%d-%H%M%S).zip"
+                  ls -1t /app/backup/export-*.zip 2>/dev/null | tail -n +11 | xargs -r rm -f
