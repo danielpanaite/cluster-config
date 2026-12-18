@@ -53,7 +53,7 @@ spec:
             claimName: pocketid-backup
       containers:
       - name: pocketid
-        image: pocketid/pocket-id:v2.19.3
+        image: pocketid/pocket-id:v3.2.0-debian
         securityContext:
           runAsNonRoot: true
           allowPrivilegeEscalation: false
@@ -77,5 +77,8 @@ spec:
           - mountPath: /app/data
             name: pocketid-vol
             subPath: data
+          - mountPath: /app/cache
+            name: pocketid-vol
+            subPath: cache
           - mountPath: /app/backup
             name: pocketid-backup
