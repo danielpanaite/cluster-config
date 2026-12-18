@@ -1,0 +1,76 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metube
+  namespace: media
+data:
+  PUID: "3001"
+  PGID: "3001"
+  TZ: Asia/Tokyo
+  TEMP_DIR: /tempdl
+  STATE_DIR: /tempdl/.metube
+  OUTPUT_TEMPLATE_PLAYLIST: "%(playlist_title)s/%(playlist_index)02d - %(title)s.%(ext)s"
+  YTDL_OPTIONS: '{"ignoreerrors":true,"writethumbnail":true,"extractor_args":{"youtube":{"lang":["en"]}},"postprocessors":[{"key":"FFmpegMetadata","add_metadata":true,"add_chapters":true,"add_infojson":"if_exists"},{"key":"EmbedThumbnail"}]}'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metube
+  namespace: media
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: metube
+  template:
+    metadata:
+      labels:
+        app: metube
+    spec:
+      securityContext:
+        fsGroup: 3001
+        fsGroupChangePolicy: OnRootMismatch
+      volumes:
+        - name: metube-vol
+          persistentVolumeClaim:
+            claimName: emby
+        - name: metube-temp-vol
+          persistentVolumeClaim:
+            claimName: metube-temp
+      containers:
+      - name: metube
+        image: ghcr.io/alexta69/metube:2026.12.17
+        resources:
+          requests:
+            cpu: 50m
+            memory: 50M
+          limits:
+            cpu: 1000m
+            memory: 2000M
+        volumeMounts:
+          - name: metube-vol
+            mountPath: /downloads
+            subPath: data/youtube
+          - name: metube-temp-vol
+            mountPath: /tempdl
+        ports:
+          - containerPort: 8081
+        envFrom:
+          - configMapRef:
+              name: metube
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metube
+  namespace: media
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 8081
+    name: http
+  selector:
+    app: metube
+---

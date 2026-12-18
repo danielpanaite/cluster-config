@@ -61,6 +61,9 @@ spec:
           - name: emby-vol
             mountPath: /data/music
             subPath: data/music
+          - name: emby-vol
+            mountPath: /data/youtube
+            subPath: data/youtube
         ports:
           - containerPort: 8096
           - containerPort: 8920
